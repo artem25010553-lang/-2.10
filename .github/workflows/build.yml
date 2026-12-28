@@ -14,17 +14,20 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Распаковать проект
+        run: |
+          unzip -o -q "$(ls GrantaLauncher*.zip | sort -V | tail -1)"
+          test -f settings.gradle
+          test -f app/src/main/assets/www/index.html
       - name: Модель русской речи для Джарвиса
         run: |
           curl -fL --retry 3 -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip
           unzip -q model.zip
-          mkdir -p app/src/main/assets
           mv vosk-model-small-ru-0.22 app/src/main/assets/model-ru
       - run: gradle assembleRelease --no-daemon
       - uses: actions/upload-artifact@v4
         with: { name: GrantaOS-apk, path: app/build/outputs/apk/release/app-release.apk }
       - uses: softprops/action-gh-release@v2
-        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
         with:
           tag_name: latest
           name: Granta OS (последняя сборка)
