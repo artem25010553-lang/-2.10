@@ -1,0 +1,31 @@
+name: Build APK
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.7' }
+      - name: Модель русской речи для Джарвиса
+        run: |
+          curl -fL --retry 3 -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip
+          unzip -q model.zip
+          mv vosk-model-small-ru-0.22 app/src/main/assets/model-ru
+      - run: gradle assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with: { name: GrantaOS-apk, path: app/build/outputs/apk/release/app-release.apk }
+      - uses: softprops/action-gh-release@v2
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        with:
+          tag_name: latest
+          name: Granta OS (последняя сборка)
+          files: app/build/outputs/apk/release/app-release.apk
+          make_latest: true
