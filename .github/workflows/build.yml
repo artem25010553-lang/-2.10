@@ -26,7 +26,7 @@ jobs:
             if [ -n "$found" ]; then cp -r "${found%/app/build.gradle}/." .; fi
           fi
           if [ ! -f app/build.gradle ] || [ ! -d app/src/main/assets ]; then
-            echo "::error::В репозитории нет файлов проекта. Загрузите GrantaLauncher_2.11.zip в корень репозитория."
+            echo "::error::В репозитории нет файлов проекта. Загрузите GrantaLauncher_2.12.zip в корень репозитория."
             ls -la
             exit 1
           fi
