@@ -14,6 +14,22 @@ jobs:
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
+      - name: Найти проект (можно загрузить один zip)
+        run: |
+          zip=$(ls GrantaLauncher*.zip 2>/dev/null | sort -V | tail -n 1)
+          if [ -n "$zip" ]; then
+            echo "Распаковываю $zip"
+            unzip -q -o "$zip" -x '.github/*'
+          fi
+          if [ ! -f app/build.gradle ]; then
+            found=$(find . -path '*/app/build.gradle' | head -n 1)
+            if [ -n "$found" ]; then cp -r "${found%/app/build.gradle}/." .; fi
+          fi
+          if [ ! -f app/build.gradle ] || [ ! -d app/src/main/assets ]; then
+            echo "::error::В репозитории нет файлов проекта. Загрузите GrantaLauncher_2.11.zip в корень репозитория."
+            ls -la
+            exit 1
+          fi
       - name: Модель русской речи для Джарвиса
         run: |
           curl -fL --retry 3 -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip
