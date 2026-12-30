@@ -7,7 +7,7 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -26,10 +26,23 @@ jobs:
             if [ -n "$found" ]; then cp -r "${found%/app/build.gradle}/." .; fi
           fi
           if [ ! -f app/build.gradle ] || [ ! -d app/src/main/assets ]; then
-            echo "::error::В репозитории нет файлов проекта. Загрузите GrantaLauncher_2.12.zip в корень репозитория."
+            echo "::error::В репозитории нет файлов проекта. Загрузите GrantaLauncher_2.11.zip в корень репозитория."
             ls -la
             exit 1
           fi
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.8' }
+      - name: Модель разметки CLRNet (без неё приложение соберётся со старой разметкой)
+        continue-on-error: true
+        env: { GITHUB_TOKEN: '${{ github.token }}' }
+        run: |
+          pip install torch==1.13.1 torchvision==0.14.1 --index-url https://download.pytorch.org/whl/cpu
+          pip install 'numpy<1.24' mmcv==1.2.5 addict 'yapf==0.32.0' opencv-python-headless scipy pandas scikit-learn scikit-image imgaug albumentations ujson tqdm p_tqdm pytorch_warmup pathspec timm shapely onnx onnxruntime
+          git clone --depth 1 https://github.com/Turoad/CLRNet /tmp/clrnet
+          python tools/export_clrnet.py /tmp/clrnet app/src/main/assets/clrnet.onnx
+      - name: Карта радара, Москва и область (без неё приложение соберётся без радара)
+        continue-on-error: true
+        run: python3 tools/build_radar.py app/src/main/assets/radar.bin
       - name: Модель русской речи для Джарвиса
         run: |
           curl -fL --retry 3 -o model.zip https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip
